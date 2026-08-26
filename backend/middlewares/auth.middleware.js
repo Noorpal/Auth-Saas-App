@@ -61,7 +61,7 @@ export const protect = async (req, res, next) => {
            
            
         console.log(decoded)
-        const user = await User.findById(decoded.userId).select("-passwrod");
+        const user = await User.findById(decoded.userId).select("-password");
 
         
         if(!user){

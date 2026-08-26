@@ -34,6 +34,20 @@ export const signUp = async (req, res) => {
             name, email, password: hashedPassword
         }], { session })
 
+        const createdUser = newUser[0];
+
+        console.log("newUser:", newUser);
+        console.log("newUser id:", newUser.id);
+        console.log("newUser[0] id:", newUser[0]._id);
+
+        const token = jwt.sign({
+            userId: createdUser.id,
+        },
+            JWT_SECRET,
+            {
+                expiresIn: JWT_EXPIRES_IN,
+            })
+
         await session.commitTransaction();
 
 
@@ -44,6 +58,7 @@ export const signUp = async (req, res) => {
                 name: newUser[0].name,
                 email: newUser[0].email,
             },
+            token,
         })
 
     } catch (error) {
@@ -109,4 +124,11 @@ export const signIn = async (req, res) => {
             message: "Something went wrong",
         });
     }
+}
+
+export const getMe = async (req, res) => {
+    res.status(200).json({
+        success: true,
+        user: req.user,
+    })
 }
