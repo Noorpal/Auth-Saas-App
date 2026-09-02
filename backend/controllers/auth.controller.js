@@ -1,4 +1,4 @@
-import mongoose, { mongo } from "mongoose";
+import mongoose from "mongoose";
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 
@@ -7,6 +7,7 @@ import { JWT_EXPIRES_IN, JWT_SECRET } from "../config/env.js";
 
 
 export const signUp = async (req, res) => {
+
     const session = await mongoose.startSession();
 
     session.startTransaction()
@@ -15,14 +16,20 @@ export const signUp = async (req, res) => {
         const { name, email, password } = req.body;
 
         if (!name || !email || !password) {
-            return res.status(422).json({ error: "Please add all data" })
+            return res.status(422).json({
+                success: false,
+                message: "Please add all data",
+            })
         }
 
         const existingUser = await User.findOne({ email })
 
         //checking existing User
         if (existingUser) {
-            return res.status(422).json({ error: "User already exists" });
+            return res.status(422).json({
+                success: false,
+                message: "User already exists",
+            });
         }
 
         //hashing password
@@ -36,12 +43,12 @@ export const signUp = async (req, res) => {
 
         const createdUser = newUser[0];
 
-        console.log("newUser:", newUser);
-        console.log("newUser id:", newUser.id);
-        console.log("newUser[0] id:", newUser[0]._id);
+        // console.log("newUser:", newUser);
+        // console.log("newUser id:", newUser.id);
+        // console.log("newUser[0] id:", newUser[0]._id);
 
         const token = jwt.sign({
-            userId: createdUser.id,
+            userId: createdUser._id,
         },
             JWT_SECRET,
             {
@@ -51,12 +58,13 @@ export const signUp = async (req, res) => {
         await session.commitTransaction();
 
 
-        return res.status(200).json({
+        return res.status(201).json({
+            success: true,
             message: "User created successfully",
             user: {
-                id: newUser[0]._id,
-                name: newUser[0].name,
-                email: newUser[0].email,
+                id: createdUser._id,
+                name: createdUser.name,
+                email: createdUser.email,
             },
             token,
         })
@@ -64,9 +72,10 @@ export const signUp = async (req, res) => {
     } catch (error) {
         await session.abortTransaction()
 
-        console.log(error)
+        // console.log(error)
         return res.status(500).json({
-            error: "Something went wrong",
+            success: false,
+            message: "Something went wrong",
         });
 
     } finally {
@@ -81,26 +90,33 @@ export const signIn = async (req, res) => {
         const { email, password } = req.body;
 
         if (!email || !password) {
-            return res.status(422).json("email or password is missing")
+            return res.status(422).json({
+                success: false,
+                message: "email or password is missing",
+            })
 
         }
 
-        const currentUser = await User.findOne({ email })
+        const currentUser = await User.findOne({ email }).select("+password")
 
         if (!currentUser) {
-            return res.status(404).json("User does not exist")
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email and password",
+            })
         }
 
         //plain password first, then hashed password
         const isPasswordValid = await bcrypt.compare(password, currentUser.password)
         if (!isPasswordValid) {
             return res.status(401).json({
-                message: "credentials are wrong(password)"
+                success: false,
+                message: "Invalid email and password"
             })
         }
 
         const token = jwt.sign({
-            userId: currentUser.id
+            userId: currentUser._id
         },
             JWT_SECRET,
             {
@@ -108,8 +124,8 @@ export const signIn = async (req, res) => {
             })
 
         return res.status(200).json({
-            message: "This is the User data",
             success: true,
+            message: "User signed in successfully",
             user: {
                 id: currentUser._id,
                 name: currentUser.name,
@@ -121,6 +137,7 @@ export const signIn = async (req, res) => {
     } catch (error) {
         console.log(error)
         return res.status(500).json({
+            success: false,
             message: "Something went wrong",
         });
     }
@@ -129,6 +146,7 @@ export const signIn = async (req, res) => {
 export const getMe = async (req, res) => {
     res.status(200).json({
         success: true,
+        message: "User fetched successfully",
         user: req.user,
     })
 }

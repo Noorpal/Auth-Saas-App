@@ -14,11 +14,11 @@ import User from "../models/user.model.js"
 
 export const protect = async (req, res, next) => {
     try {
-        //get teh jwt toke and verify it
+        //get the jwt token and verify it
 
         const tokenHeader = req.headers.authorization
 
-        console.log(req.headers.authorization)
+        //console.log(req.headers.authorization)
         //cheching if the tokenHEader really existes or not
         /*
         if (!tokenHeader) {
@@ -36,16 +36,17 @@ export const protect = async (req, res, next) => {
         */
 
         if(!tokenHeader || !tokenHeader.startsWith("Bearer ")){
-            console.log("no token header found || it doesn't start with Bearer")
+            //console.log("no token header found || it doesn't start with Bearer")
             return res.status(401).json(
                 {
-                    message: "no token header found || it doesn't start with Bearer"
+                    success: false,
+                    message: "no token found"
                 })
         }
 
         const token = tokenHeader.split(" ")[1]
 
-        console.log(`this is the split token ${token}`)
+        //console.log(`this is the split token ${token}`)
 
         //const test = "sndfoieaornsdkjfsajdfoasdf"
 
@@ -60,19 +61,22 @@ export const protect = async (req, res, next) => {
             */
            
            
-        console.log(decoded)
+        //console.log(decoded)
         const user = await User.findById(decoded.userId).select("-password");
 
         
         if(!user){
-            return res.status(401).json("User not found")
+            return res.status(401).json({
+                success: false,
+                message: "User not authorised",
+            })
         }
         
-        console.log(user.name)
+        //console.log(user.name)
 
         req.user = user;
 
-        next()
+        return next()
         // return res.json({
         //     message: "middleware reached",
         //     data: {
@@ -84,7 +88,10 @@ export const protect = async (req, res, next) => {
         
 
     } catch (error) {
-        console.log(error)
-        return res.status(401).json("User not Authorised")
+        //console.log(error)
+        return res.status(401).json({
+            success: false,
+            message: "User not authorised"
+        })
     }
 }
